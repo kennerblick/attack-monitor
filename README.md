@@ -12,7 +12,8 @@ Mobilfunk, Einstufung bekannter Scan-Dienste und Clouds, Sperrstatus). Dazu komm
 **Strudel Groove Machine** (7 Genres inkl. Paul-Kalkbrenner- und Jean-Michel-Jarre-Stil mit je 6–9 Varianten/Subgenres und 12 genre-eigenen Spuren, Live-FX in Echtzeit, Live-Code-Ansicht mit Markierung der gerade klingenden Stellen, eigene Samples aus dem Browser oder per Sample-Bank-URL), daneben die
 **Strudel Loop Machine** unter `/strudel/loop/` (Grundthema aus den Genres laden, Spuren aus einer Loop-Bibliothek stapeln,
 Pads und Begleit-Keyboard auf 1/2/4 Takte einspielen inkl. Overdub; die Keyboard-Töne liegen immer in der Skala, folgen
-einer wählbaren Akkordfolge und variieren bei jeder Wiederholung; Session im Browser und als JSON-Datei), die
+einer wählbaren Akkordfolge und variieren bei jeder Wiederholung; Kanal-Ansicht mit belegten Takten über den
+Gesamtzyklus, Loop- und Zykluslänge, Spektrum und Live-Code mit Markierung; Session im Browser und als JSON-Datei), die
 Übersicht der Lernseiten unter `/lernen/` sowie Impressum und Datenschutz.
 
 ## Schnellstart

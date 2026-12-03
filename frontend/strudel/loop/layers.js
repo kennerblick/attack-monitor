@@ -3,7 +3,7 @@
 // notes (eingespielte Keyboard-Melodie), drums (eingespielte Pads).
 // Gespeichert werden nur Verweise und Ereignisse, nie Code – importierte Sessions können so nichts ausführen.
 import { GENRES, trackCode } from "../genres/index.js";
-import { chordRoot, melodyNotation, drumNotation, PROGRESSIONS } from "./music.js";
+import { chordRoot, melodyNotation, drumNotation, PROGRESSIONS, STEPS, cycleBars, takesFor } from "./music.js";
 import { displayFx } from "../code.js";
 
 // Keyboard-Klänge: params gehen 1:1 an superdough (Vorhören) und als Methodenkette ins Pattern
@@ -58,6 +58,19 @@ export function layerCode(layer, s) {
   const inst = instrument(layer.inst);
   const mel = melodyNotation(layer.events, { bars: layer.bars, roots, amount: s.variation / 100, seed: layer.id });
   return `n("${mel}").scale("{K}${inst.octave}:{S}")${chainParams(inst.params)}`;
+}
+
+// Belegung je Takt des Gesamtzyklus für die Kanal-Ansicht: n = Anzahl Töne (Infinity = durchgehend), rep = Variation
+export function barUsage(layer, s) {
+  const amount = s.variation / 100;
+  const total = cycleBars(amount);
+  if (layer.kind === "track" || layer.kind === "harmony") return Array.from({ length: total }, () => ({ n: Infinity, rep: 0 }));
+  const takes = layer.kind === "notes" ? takesFor(layer.events, layer.bars, amount, layer.id) : [layer.events];
+  return Array.from({ length: total }, (_, c) => {
+    const rep = layer.kind === "notes" ? Math.floor(c / 4) : 0;
+    const from = (c % layer.bars) * STEPS;
+    return { n: takes[rep].filter(e => e.step >= from && e.step < from + STEPS).length, rep };
+  });
 }
 
 export function buildCode(s, { live = false } = {}) {

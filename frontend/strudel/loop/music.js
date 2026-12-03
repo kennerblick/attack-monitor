@@ -84,11 +84,16 @@ const barToken = cells => cells.every(c => !c.length) ? "~" : `[${cells.map(toke
 
 // Melodie-Spur → Mini-Notation über alle Takte eines Durchlaufs je Variation: "<[0 ~ 2 ~ …] […] …>".
 // Takt c spielt Takt (c mod Loop-Länge) der Aufnahme über den Akkord (c mod 4) in Variation (c div 4).
+// Gesamtzyklus („erweiterte Loop-Länge“): 4 Akkorde je Variation
+export const variationCount = amount => (amount > 0 ? 4 : 1);
+export const cycleBars = amount => 4 * variationCount(amount);
+export const takesFor = (events, bars, amount, seed) =>
+  Array.from({ length: variationCount(amount) }, (_, rep) => vary(events, rep, amount, bars * STEPS, seed));
+
 export function melodyNotation(events, { bars, roots, amount, seed }) {
-  const variations = amount > 0 ? 4 : 1;
-  const takes = Array.from({ length: variations }, (_, rep) => vary(events, rep, amount, bars * STEPS, seed));
+  const takes = takesFor(events, bars, amount, seed);
   const cycles = [];
-  for (let c = 0; c < 4 * variations; c++) {
+  for (let c = 0; c < cycleBars(amount); c++) {
     const root = chordRoot(roots, c);
     const from = (c % bars) * STEPS;
     const cells = Array.from({ length: STEPS }, () => []);

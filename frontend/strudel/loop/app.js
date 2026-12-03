@@ -2,11 +2,12 @@
 // aus der Bibliothek, über die Pads oder das Begleit-Keyboard eingespielt (passt sich der Akkordfolge an).
 import { SAMPLE_BANKS } from "../genres/index.js";
 import { buildCode, findGenre, findVariant, progression, instrument, layerLabel } from "./layers.js";
-import { defaultProgression } from "./music.js";
+import { defaultProgression, cycleBars } from "./music.js";
 import { createRecorder } from "./recorder.js";
 import { loadSession, saveSession, exportSession, importSession, defaultSession } from "./session.js";
-import { themeHtml, lanesHtml, libraryHtml, keyboardHtml, padsHtml, ringHtml, keyForCode, PAD_CODES } from "./ui.js";
+import { themeHtml, channelsHtml, libraryHtml, keyboardHtml, padsHtml, ringHtml, keyForCode, PAD_CODES } from "./ui.js";
 import { createFx } from "../fx.js";
+import { createLiveView } from "../live.js";
 
 const $ = id => document.getElementById(id);
 const session = loadSession();
@@ -15,7 +16,12 @@ const state = Object.assign(session ?? defaultSession(), {
   scale: () => findVariant(findGenre(state.genre), state.variant).scale,
   bank: () => findVariant(findGenre(state.genre), state.variant).bank,
 });
-const rt = { playing: false, ready: false, repl: null, audio: null, timer: null, bar: -1, undo: [] };
+const rt = { playing: false, ready: false, repl: null, audio: null, timer: null, bar: -1, col: -1, undo: [], pattern: null };
+// Live-Code mit Markierung der klingenden Stellen (wie Groove Machine); Bank und Skala klingen nicht selbst
+const live = createLiveView({
+  code: $("code"), bar: $("bar"), beats: $("beats"), cycle: $("cycle"),
+  ignore: text => text === state.bank() || text.includes(":"),
+});
 createFx(state); // stellt window.grooveFx für die Regler bereit
 
 const persistable = () => { const { roots, scale, bank, ...data } = state; return data; };
@@ -24,12 +30,13 @@ const status = (text, cls = "") => { $("status").textContent = text; $("status")
 
 function apply() {
   persist();
-  $("code").textContent = buildCode(state);
   clearTimeout(rt.timer);
-  if (!rt.playing) return;
+  if (!rt.playing) { rt.pattern = null; live.show(buildCode(state)); return; }
   rt.timer = setTimeout(async () => {
-    await rt.repl.evaluate(buildCode(state, { live: true }));
-    if (!rt.playing) rt.repl.stop();
+    const result = await rt.repl.evaluate(buildCode(state, { live: true }));
+    if (!rt.playing) { rt.repl.stop(); return; }
+    if (result) rt.pattern = result;
+    live.show(buildCode(state), rt.pattern, rt.repl.scheduler);
   }, 120);
 }
 
@@ -103,7 +110,10 @@ function render() {
   $("bpm-out").textContent = state.bpm;
   $("variation").value = state.variation;
   $("variation-out").textContent = `${state.variation}%`;
-  $("lanes").innerHTML = lanesHtml(state, recorder.active?.target?.id);
+  $("channels").innerHTML = channelsHtml(state, recorder.active?.target?.id);
+  rt.col = -1;
+  $("loop-std").textContent = `${state.loopBars} Takt${state.loopBars > 1 ? "e" : ""}`;
+  $("loop-ext").textContent = `${cycleBars(state.variation / 100)} Takte`;
   $("ring-segs").innerHTML = ringHtml(state);
   $("undo").disabled = !rt.undo.length;
   document.documentElement.style.setProperty("--theme", findGenre(state.genre).color);
@@ -120,7 +130,7 @@ function bindUi() {
   $("bars").onclick = e => { const b = e.target.closest("[data-bars]"); if (b) change(() => { state.loopBars = Number(b.dataset.bars); }); };
   $("insts").onclick = e => { const b = e.target.closest("[data-inst]"); if (b) change(() => { state.inst = b.dataset.inst; }); };
   $("bpm").oninput = e => { state.bpm = Number(e.target.value); $("bpm-out").textContent = state.bpm; apply(); };
-  $("variation").oninput = e => { state.variation = Number(e.target.value); $("variation-out").textContent = `${state.variation}%`; apply(); };
+  $("variation").oninput = e => { state.variation = Number(e.target.value); $("variation-out").textContent = `${state.variation}%`; render(); apply(); };
   $("library").innerHTML = libraryHtml(state);
   $("library").onclick = e => {
     const b = e.target.closest("[data-lib]");
@@ -129,17 +139,17 @@ function bindUi() {
     addLayer(kind === "harmony" ? { kind, harmony: a } : { kind, genre: a, track: c, theme: false });
     status(`Hinzugefügt: ${b.textContent}`, "ok");
   };
-  $("lanes").onclick = e => {
+  $("channels").onclick = e => {
     const b = e.target.closest("[data-act]");
-    const layer = b && state.layers.find(l => l.id === Number(b.closest(".lane").dataset.id));
+    const layer = b && state.layers.find(l => l.id === Number(b.closest(".ch").dataset.id));
     if (!layer) return;
     if (b.dataset.act === "mute") change(() => { layer.mute = !layer.mute; });
     if (b.dataset.act === "del") { change(() => { state.layers = state.layers.filter(l => l !== layer); }, { snapshot: true }); status(`Gelöscht: ${layerLabel(layer)} (rückgängig mit ↶)`); }
     if (b.dataset.act === "overdub") record(layer);
   };
-  $("lanes").oninput = e => {
+  $("channels").oninput = e => {
     if (e.target.dataset.act !== "gain") return;
-    state.layers.find(l => l.id === Number(e.target.closest(".lane").dataset.id)).gain = Number(e.target.value);
+    state.layers.find(l => l.id === Number(e.target.closest(".ch").dataset.id)).gain = Number(e.target.value);
     apply();
   };
   $("pads").innerHTML = padsHtml();
@@ -180,7 +190,7 @@ function bindMacros() {
     const out = input.parentElement.querySelector("output");
     const show = () => { const v = state.macro[input.dataset.macro]; out.textContent = input.dataset.macro !== "filter" ? `${v}%` : Math.abs(v) <= 2 ? "offen" : v < 0 ? `LP ${-v}%` : `HP ${v}%`; };
     input.value = state.macro[input.dataset.macro];
-    input.addEventListener("input", () => { state.macro[input.dataset.macro] = Number(input.value); show(); persist(); $("code").textContent = buildCode(state); });
+    input.addEventListener("input", () => { state.macro[input.dataset.macro] = Number(input.value); show(); persist(); live.show(buildCode(state), rt.pattern, rt.pattern && rt.repl.scheduler); });
     show();
   });
 }
@@ -216,12 +226,33 @@ function frame() {
   }
   $("rec").className = `rec ${rec?.phase ?? ""}`;
   $("rec-info").textContent = !rec ? (t == null ? "–" : `Takt ${Math.floor(t) + 1}`) : rec.phase === "armed" ? `Aufnahme in ${rec.beats} …` : `● ${Math.round(rec.progress * 100)}%`;
-  document.querySelectorAll(".lane .strip").forEach(strip => {
-    const cells = strip.children, n = cells.length;
-    const at = t == null ? -1 : Math.floor((t * 16) % n);
-    if (strip.dataset.at != at) { cells[strip.dataset.at]?.classList.remove("now"); cells[at]?.classList.add("now"); strip.dataset.at = at; }
-  });
+  const total = cycleBars(state.variation / 100);
+  $("loop-std-bar").style.width = t == null ? "0" : `${((t % state.loopBars) / state.loopBars) * 100}%`;
+  $("loop-ext-bar").style.width = t == null ? "0" : `${((t % total) / total) * 100}%`;
+  const col = t == null ? -1 : Math.floor(t) % total;
+  if (col !== rt.col) {
+    $("channels").querySelectorAll(".now").forEach(el => el.classList.remove("now"));
+    $("channels").querySelectorAll(`[data-col="${col}"]`).forEach(el => el.classList.add("now"));
+    rt.col = col;
+  }
+  drawSpectrum(t != null);
   requestAnimationFrame(frame);
+}
+
+// Frequenz-Spektrum (logarithmische Achse) aus dem Analyser, den .analyze(1) im Pattern speist
+const spectrum = $("spectrum"), sctx = spectrum.getContext("2d");
+function drawSpectrum(active) {
+  const w = spectrum.width = spectrum.clientWidth * devicePixelRatio;
+  const h = spectrum.height = spectrum.clientHeight * devicePixelRatio;
+  const data = active && rt.ready ? window.getAnalyzerData("frequency", 1) : null;
+  const bins = 48, bw = w / bins;
+  for (let i = 0; i < bins; i++) {
+    const db = data ? data[Math.floor((data.length * 0.6) ** (i / bins))] : -140;
+    const v = Math.max(0.03, Math.min(1, (db + 110) / 80));
+    sctx.fillStyle = `hsl(${12 + (i / bins) * 32} 100% ${48 + v * 18}%)`;
+    sctx.globalAlpha = 0.35 + v * 0.65;
+    sctx.fillRect(i * bw + 1, h - v * h, bw - 2, v * h);
+  }
 }
 
 bindUi();

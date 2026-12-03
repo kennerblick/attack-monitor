@@ -87,3 +87,15 @@ test("buildCode stacks all unmuted layers with placeholders filled", () => {
   assert.equal((code.match(/^  [sn]\(/gm) || []).length, 3);
   assert.match(buildCode(s, { live: true }), /grooveFx\.apply/);
 });
+
+test("barUsage covers the extended cycle and marks variations", async () => {
+  const { barUsage } = await import("../frontend/strudel/loop/layers.js");
+  const s = Object.assign(defaultSession(), { variation: 50 });
+  const notes = barUsage({ id: 1, kind: "notes", bars: 2, events: [{ step: 0, k: 0 }, { step: 1, k: 2 }] }, s);
+  assert.equal(notes.length, 16);
+  assert.ok(notes[0].n > 0 && notes[2].n > 0);
+  assert.equal(notes[4].rep, 1);
+  assert.equal(barUsage({ kind: "harmony", harmony: "pad" }, s)[7].n, Infinity);
+  const drums = barUsage({ kind: "drums", bars: 1, events: [{ step: 3, s: "bd" }] }, Object.assign(s, { variation: 0 }));
+  assert.deepEqual(drums.map(d => d.n), [1, 1, 1, 1]);
+});

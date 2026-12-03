@@ -16,6 +16,35 @@
 </header>
 
 <main class="station">
+<aside class="left">
+<section class="panel theme">
+  <h2><span>A</span>Grundthema</h2>
+  <div class="chips" id="genres"></div>
+  <label class="field"><span>Variante</span><select id="variant"></select></label>
+  <label class="field"><span>Tempo <b id="bpm-out"></b> BPM</span><input type="range" id="bpm" min="60" max="180"></label>
+  <div class="field"><span>Tonart</span><div class="chips tight" id="keys"></div></div>
+  <div class="field"><span>Akkordfolge</span><div class="chips" id="progs"></div></div>
+</section>
+
+<section class="panel sound">
+  <h2><span>D</span>Sound</h2>
+  <div class="macros">
+    <label class="macro"><span>Filter</span><input type="range" min="-100" max="100" step="0.5" data-macro="filter"><output></output></label>
+    <label class="macro"><span>Raum</span><input type="range" min="0" max="100" step="0.5" data-macro="space"><output></output></label>
+    <label class="macro"><span>Echo</span><input type="range" min="0" max="100" step="0.5" data-macro="echo"><output></output></label>
+    <label class="macro"><span>Drive</span><input type="range" min="0" max="100" step="0.5" data-macro="drive"><output></output></label>
+    <label class="macro"><span>Volume</span><input type="range" min="0" max="100" step="0.5" data-macro="volume"><output></output></label>
+  </div>
+  <div class="session">
+    <button id="export">Session speichern</button>
+    <label class="filebtn">Session laden<input type="file" id="import" accept="application/json,.json" hidden></label>
+    <button id="clear">Alle Kanäle leeren</button>
+  </div>
+  <p class="hint">Die Session bleibt automatisch in deinem Browser. Klang-Engine: <a href="https://strudel.cc" rel="noopener">Strudel</a> (AGPL-3.0), Samples: Tidal Dirt-Samples, tidal-drum-machines, Salamander Piano (von GitHub geladen).</p>
+</section>
+</aside>
+
+<div class="center">
 <section class="transport">
   <div class="ring" id="ring"><div class="ring-segs" id="ring-segs"></div><span class="ring-hand"></span></div>
   <div class="tbuttons">
@@ -24,66 +53,46 @@
     <button id="undo" class="tbtn small" aria-label="Rückgängig" title="Rückgängig (Rücktaste)">↶</button>
   </div>
   <div class="tinfo">
-    <h1>Loop Machine</h1>
     <p id="status" class="status">Lade …</p>
     <p class="recinfo" id="rec-info">–</p>
+    <div class="looplen">
+      <label>Loop <b id="loop-std"></b><span class="meter"><i id="loop-std-bar"></i></span></label>
+      <label>Zyklus <b id="loop-ext"></b><span class="meter ext"><i id="loop-ext-bar"></i></span></label>
+    </div>
   </div>
+  <canvas id="spectrum" class="spectrum" aria-hidden="true"></canvas>
 </section>
 
-<section class="panel theme">
-  <h2><span>A</span>Grundthema</h2>
-  <div class="chips" id="genres"></div>
+<section class="panel play-panel">
   <div class="row">
-    <label class="field grow"><span>Variante</span><select id="variant"></select></label>
-    <label class="field"><span>Tempo <b id="bpm-out"></b> BPM</span><input type="range" id="bpm" min="60" max="180"></label>
+    <span class="lbl">Loop-Länge</span><div class="chips tight" id="bars"></div>
+    <span class="lbl">Klang</span><div class="chips" id="insts"></div>
+    <label class="field variation"><span>Variation <b id="variation-out"></b></span><input type="range" id="variation" min="0" max="100" title="Wie stark sich die Melodie bei jeder Wiederholung verändert"></label>
   </div>
-  <div class="row"><span class="lbl">Tonart</span><div class="chips tight" id="keys"></div></div>
-  <div class="row"><span class="lbl">Akkordfolge</span><div class="chips" id="progs"></div></div>
+  <div class="keyboard" id="keyboard" aria-label="Begleit-Keyboard"></div>
+  <div class="pads" id="pads"></div>
+  <p class="hint">Enter = Aufnahme ab nächstem Takt · Leertaste = Play/Stopp · Tasten Y–M tief, A–J mittel, Q–U hoch, Pads 1–8. Jede Taste passt: helle Tasten = Akkordtöne des laufenden Takts.</p>
 </section>
 
-<section class="panel sound">
-  <h2><span>D</span>Sound</h2>
-  <div class="macros">
-    <label class="macro"><span>DJ-Filter</span><input type="range" min="-100" max="100" step="0.5" data-macro="filter"><output></output></label>
-    <label class="macro"><span>Raum</span><input type="range" min="0" max="100" step="0.5" data-macro="space"><output></output></label>
-    <label class="macro"><span>Echo</span><input type="range" min="0" max="100" step="0.5" data-macro="echo"><output></output></label>
-    <label class="macro"><span>Drive</span><input type="range" min="0" max="100" step="0.5" data-macro="drive"><output></output></label>
-    <label class="macro"><span>Lautstärke</span><input type="range" min="0" max="100" step="0.5" data-macro="volume"><output></output></label>
-  </div>
-  <div class="session">
-    <button id="export">Session speichern (Datei)</button>
-    <label class="filebtn">Session laden<input type="file" id="import" accept="application/json,.json" hidden></label>
-    <button id="clear">Alle Spuren leeren</button>
-  </div>
-  <details class="codebox">
-    <summary>Strudel-Code ansehen</summary>
-    <pre id="code"></pre>
-    <div class="session"><button id="copy">Kopieren</button><button id="repl">Im Strudel-REPL öffnen ↗</button></div>
-  </details>
-  <p class="hint">Die Session bleibt automatisch in deinem Browser. Klang-Engine: <a href="https://strudel.cc" rel="noopener">Strudel</a> (AGPL-3.0), Samples: Tidal Dirt-Samples, tidal-drum-machines, Salamander Piano (von GitHub geladen).</p>
-</section>
-
-<section class="panel lanes-panel">
-  <h2><span>B</span>Spuren <em>M = stumm · Regler = Lautstärke · ⊕ = dazuspielen</em></h2>
-  <div class="lanes" id="lanes"></div>
+<section class="panel channels-panel">
+  <h2><span>B</span>Kanäle <em>Kästchen = Takt mit Tönen · Linie = Loop-Länge des Kanals · heller = Variation</em></h2>
+  <div class="channels" id="channels"></div>
   <details class="library">
     <summary>+ Loop aus der Bibliothek</summary>
     <div class="lib" id="library"></div>
   </details>
 </section>
+</div>
 
-<section class="panel play-panel">
-  <h2><span>C</span>Einspielen <em>Enter = Aufnahme ab nächstem Takt · Leertaste = Play/Stopp</em></h2>
-  <div class="row">
-    <span class="lbl">Loop-Länge</span><div class="chips tight" id="bars"></div>
-    <span class="lbl">Klang</span><div class="chips" id="insts"></div>
+<aside class="live">
+  <div class="live-head">
+    <h2>Strudel live <em>klingende Stellen markiert</em></h2>
+    <div class="pos"><span id="bar">Takt –</span><span class="beats" id="beats"><i></i><i></i><i></i><i></i></span></div>
+    <div class="cycle"><i id="cycle"></i></div>
   </div>
-  <label class="field variation"><span>Variation <b id="variation-out"></b> <i>wie stark sich die Melodie bei jeder Wiederholung verändert</i></span><input type="range" id="variation" min="0" max="100"></label>
-  <div class="keyboard" id="keyboard" aria-label="Begleit-Keyboard"></div>
-  <p class="hint">Jede Taste passt: Die Töne gehören zur Tonart und folgen dem Akkord des laufenden Takts (helle Tasten = Akkordtöne). Tasten: Y–M tief · A–J mittel · Q–U hoch.</p>
-  <div class="pads" id="pads"></div>
-</section>
-
+  <pre id="code" class="livecode"></pre>
+  <div class="session"><button id="copy">Kopieren</button><button id="repl">Im Strudel-REPL öffnen ↗</button></div>
+</aside>
 </main>
 
 <footer class="footer">
