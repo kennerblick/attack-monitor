@@ -1,17 +1,12 @@
 // Strudel Groove Machine: baut aus Genre, Variante, Spuren und Reglern ein Strudel-Programm und spielt es ab.
 // Genre/Variante/Spur/Tonart/Tempo erzeugen den Code neu; Regler und Live-FX wirken in Echtzeit (fx.js).
-import { GENRES, KEYS, PAD_KEYS } from "./genres/index.js";
+import { GENRES, KEYS, PAD_KEYS, SAMPLE_BANKS } from "./genres/index.js";
 import { buildCode } from "./code.js";
 import { createLiveView } from "./live.js";
 import { createFx, HOLDS } from "./fx.js";
 import { createOwnSamples } from "./samples.js";
 
 const $ = id => document.getElementById(id);
-const SAMPLE_BANKS = [
-  "github:tidalcycles/dirt-samples",
-  "https://raw.githubusercontent.com/felixroos/dough-samples/main/tidal-drum-machines.json",
-  "https://raw.githubusercontent.com/felixroos/dough-samples/main/piano.json",
-];
 
 const state = {
   genre: GENRES[0], variant: GENRES[0].variants[0], key: "A", on: new Set(), bpm: 120, playing: false, ready: false,

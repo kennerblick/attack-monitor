@@ -20,7 +20,7 @@ function chain(code, indent) {
   return out;
 }
 
-function displayFx(s) {
+export function displayFx(s) {
   const m = s.macro;
   return [
     m.filter < -2 ? `.lpf(${lowpassHz(m.filter)})` : "",

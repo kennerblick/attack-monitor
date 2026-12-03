@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3lis.de · Strudel Loop Machine</title>
+<meta name="description" content="Loop-Station im Browser: Grundthema laden, Spuren stapeln, Pads und Begleit-Keyboard einspielen – die Melodie passt sich automatisch an. Powered by Strudel.">
+<link rel="stylesheet" href="/assets/css/base.css">
+<link rel="stylesheet" href="/strudel/loop/loop.css">
+</head>
+<body class="loopmachine">
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark">3L</span><span>3LIS.DE<small>LOOP MACHINE</small></span></a>
+  <nav class="modes" aria-label="Strudel"><a href="/strudel/">Groove Machine</a><a href="/strudel/loop/" aria-current="page">Loop Machine</a></nav>
+  <nav class="nav"><a href="/">Monitor</a><a href="/strudel/" aria-current="page">Strudel</a><a href="/lernen/">Lernen</a></nav>
+</header>
+
+<main class="station">
+<section class="transport">
+  <div class="ring" id="ring"><div class="ring-segs" id="ring-segs"></div><span class="ring-hand"></span></div>
+  <div class="tbuttons">
+    <button id="play" class="tbtn play" aria-label="Play/Stopp"><span class="tri"></span><span class="sq"></span></button>
+    <button id="rec" class="rec" aria-label="Aufnahme"><span></span></button>
+    <button id="undo" class="tbtn small" aria-label="Rückgängig" title="Rückgängig (Rücktaste)">↶</button>
+  </div>
+  <div class="tinfo">
+    <h1>Loop Machine</h1>
+    <p id="status" class="status">Lade …</p>
+    <p class="recinfo" id="rec-info">–</p>
+  </div>
+</section>
+
+<section class="panel theme">
+  <h2><span>A</span>Grundthema</h2>
+  <div class="chips" id="genres"></div>
+  <div class="row">
+    <label class="field grow"><span>Variante</span><select id="variant"></select></label>
+    <label class="field"><span>Tempo <b id="bpm-out"></b> BPM</span><input type="range" id="bpm" min="60" max="180"></label>
+  </div>
+  <div class="row"><span class="lbl">Tonart</span><div class="chips tight" id="keys"></div></div>
+  <div class="row"><span class="lbl">Akkordfolge</span><div class="chips" id="progs"></div></div>
+</section>
+
+<section class="panel sound">
+  <h2><span>D</span>Sound</h2>
+  <div class="macros">
+    <label class="macro"><span>DJ-Filter</span><input type="range" min="-100" max="100" step="0.5" data-macro="filter"><output></output></label>
+    <label class="macro"><span>Raum</span><input type="range" min="0" max="100" step="0.5" data-macro="space"><output></output></label>
+    <label class="macro"><span>Echo</span><input type="range" min="0" max="100" step="0.5" data-macro="echo"><output></output></label>
+    <label class="macro"><span>Drive</span><input type="range" min="0" max="100" step="0.5" data-macro="drive"><output></output></label>
+    <label class="macro"><span>Lautstärke</span><input type="range" min="0" max="100" step="0.5" data-macro="volume"><output></output></label>
+  </div>
+  <div class="session">
+    <button id="export">Session speichern (Datei)</button>
+    <label class="filebtn">Session laden<input type="file" id="import" accept="application/json,.json" hidden></label>
+    <button id="clear">Alle Spuren leeren</button>
+  </div>
+  <details class="codebox">
+    <summary>Strudel-Code ansehen</summary>
+    <pre id="code"></pre>
+    <div class="session"><button id="copy">Kopieren</button><button id="repl">Im Strudel-REPL öffnen ↗</button></div>
+  </details>
+  <p class="hint">Die Session bleibt automatisch in deinem Browser. Klang-Engine: <a href="https://strudel.cc" rel="noopener">Strudel</a> (AGPL-3.0), Samples: Tidal Dirt-Samples, tidal-drum-machines, Salamander Piano (von GitHub geladen).</p>
+</section>
+
+<section class="panel lanes-panel">
+  <h2><span>B</span>Spuren <em>M = stumm · Regler = Lautstärke · ⊕ = dazuspielen</em></h2>
+  <div class="lanes" id="lanes"></div>
+  <details class="library">
+    <summary>+ Loop aus der Bibliothek</summary>
+    <div class="lib" id="library"></div>
+  </details>
+</section>
+
+<section class="panel play-panel">
+  <h2><span>C</span>Einspielen <em>Enter = Aufnahme ab nächstem Takt · Leertaste = Play/Stopp</em></h2>
+  <div class="row">
+    <span class="lbl">Loop-Länge</span><div class="chips tight" id="bars"></div>
+    <span class="lbl">Klang</span><div class="chips" id="insts"></div>
+  </div>
+  <label class="field variation"><span>Variation <b id="variation-out"></b> <i>wie stark sich die Melodie bei jeder Wiederholung verändert</i></span><input type="range" id="variation" min="0" max="100"></label>
+  <div class="keyboard" id="keyboard" aria-label="Begleit-Keyboard"></div>
+  <p class="hint">Jede Taste passt: Die Töne gehören zur Tonart und folgen dem Akkord des laufenden Takts (helle Tasten = Akkordtöne). Tasten: Y–M tief · A–J mittel · Q–U hoch.</p>
+  <div class="pads" id="pads"></div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <span>3lis.de</span>
+  <span><a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutz</a></span>
+</footer>
+
+<script src="/assets/vendor/strudel-web.js"></script>
+<script type="module" src="/strudel/loop/app.js"></script>
+</body>
+</html>

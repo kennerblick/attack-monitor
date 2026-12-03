@@ -1,0 +1,134 @@
+/* Loop Machine: bewusst anders als die Groove Machine – warmes Bandmaschinen-Thema (Bernstein/Koralle),
+   runder Loop-Ring statt Spektrum, Spuren als waagrechte Bahnen, Klaviatur statt Pad-Raster. */
+.loopmachine {
+  --amber: #ffb347; --coral: #ff6b4a; --rec: #ff3b3b; --cream: #f6e7cf; --wood: #1a1210; --panel: #211714; --panel-2: #2b1f1a;
+  --edge: #3d2c24; --theme: #3987e5;
+  background: radial-gradient(1000px 600px at 20% -10%, #3a1c10 0%, #120b09 60%) fixed, #120b09;
+}
+.loopmachine .brand-mark { background: conic-gradient(from 30deg, var(--coral), var(--amber), #ffd98a, var(--coral)); box-shadow: 0 0 24px #ff6b4a55; }
+.loopmachine .topbar { background: rgba(18, 11, 9, .8); border-color: var(--edge); }
+.loopmachine .footer { border-color: var(--edge); }
+
+.station { max-width: 1280px; margin: 0 auto; padding: 18px 24px 30px; display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.transport, .lanes-panel, .play-panel { grid-column: 1 / -1; }
+
+.panel { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--edge); border-radius: 22px; padding: 16px 18px; display: grid; gap: 12px; }
+.panel h2 { margin: 0; display: flex; align-items: center; gap: 10px; font: 800 13px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--cream); }
+.panel h2 > span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--amber); color: var(--wood); font-size: 12px; }
+.panel h2 em { font: 500 12px var(--sans); letter-spacing: 0; text-transform: none; color: #b49a85; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.lbl, .field > span { font: 700 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #c9ae95; }
+.field { display: grid; gap: 6px; min-width: 220px; }
+.field.grow { flex: 1; }
+.field i { font: 400 12px var(--sans); text-transform: none; letter-spacing: 0; color: #8f7866; margin-left: 6px; }
+.loopmachine input[type=range] { accent-color: var(--amber); width: 100%; }
+.loopmachine select { background: var(--wood); color: var(--cream); border: 1px solid var(--edge); border-radius: 12px; padding: 9px 10px; font: 14px var(--sans); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border-radius: 999px; padding: 7px 13px; cursor: pointer; font: 600 13px var(--sans); color: #d9c3ad;
+  background: var(--wood); border: 1px solid var(--edge); border-bottom: 2px solid var(--c, var(--edge));
+}
+.chip[aria-pressed="true"] { background: var(--amber); color: var(--wood); border-color: transparent; }
+.chips.tight .chip { padding: 7px 11px; font-family: var(--mono); }
+
+/* Transport: Loop-Ring + runde Bandmaschinen-Tasten */
+.transport { display: flex; align-items: center; gap: 26px; padding: 14px 22px; border-radius: 26px; background: linear-gradient(135deg, #2d1a12, #170f0c); border: 1px solid var(--edge); }
+.ring {
+  --p: 0; width: 132px; height: 132px; border-radius: 50%; position: relative; flex: none;
+  background: conic-gradient(var(--coral) calc(var(--p) * 360deg), #2b1f1a 0), var(--wood);
+  box-shadow: inset 0 0 0 10px var(--wood), 0 0 30px #ff6b4a33;
+}
+.ring::after { content: ""; position: absolute; inset: 22px; border-radius: 50%; background: radial-gradient(circle, #3b241b, var(--wood)); border: 1px solid var(--edge); }
+.ring-hand { position: absolute; left: 50%; top: 6px; width: 3px; height: 60px; margin-left: -1.5px; background: var(--cream); transform-origin: 50% 60px; transform: rotate(calc(var(--p) * 360deg)); border-radius: 2px; z-index: 2; }
+.ring-segs { position: absolute; inset: 0; z-index: 1; }
+.seg { position: absolute; font: 800 15px var(--mono); color: #8f7866; transform: translate(-50%, -50%); }
+.seg.on { color: var(--amber); text-shadow: 0 0 12px var(--amber); }
+.s0 { left: 66%; top: 34%; } .s1 { left: 66%; top: 66%; } .s2 { left: 34%; top: 66%; } .s3 { left: 34%; top: 34%; }
+.tbuttons { display: flex; gap: 14px; align-items: center; }
+.tbtn, .rec { width: 68px; height: 68px; border-radius: 50%; border: 0; cursor: pointer; position: relative; background: linear-gradient(180deg, #4a3428, #2a1c16); box-shadow: 0 4px 0 #0b0706, inset 0 1px 0 #6b4c3c; color: var(--cream); }
+.tbtn:active, .rec:active { transform: translateY(3px); box-shadow: 0 1px 0 #0b0706; }
+.tbtn.small { width: 46px; height: 46px; font-size: 20px; }
+.tbtn:disabled { opacity: .35; cursor: default; }
+.play .tri { position: absolute; left: 27px; top: 21px; border-left: 20px solid var(--amber); border-top: 13px solid transparent; border-bottom: 13px solid transparent; }
+.play .sq { display: none; position: absolute; left: 24px; top: 24px; width: 20px; height: 20px; border-radius: 3px; background: var(--amber); }
+.play.on .tri { display: none; } .play.on .sq { display: block; }
+.play.on { box-shadow: 0 4px 0 #0b0706, 0 0 26px #ffb34766; }
+.rec span { position: absolute; inset: 21px; border-radius: 50%; background: #7a2020; }
+.rec.armed span { background: var(--rec); animation: blink .5s infinite alternate; }
+.rec.recording span { background: var(--rec); box-shadow: 0 0 22px var(--rec); }
+@keyframes blink { to { opacity: .3; } }
+.tinfo h1 { margin: 0; font: 800 26px var(--sans); color: var(--cream); letter-spacing: -.01em; }
+.status { margin: 4px 0 0; color: #c9ae95; font: 600 13px var(--mono); }
+.status.ok { color: #ffd27a; } .status.bad { color: #ff9b8a; }
+.recinfo { margin: 6px 0 0; font: 800 16px var(--mono); color: var(--coral); }
+
+/* Spuren als Bahnen */
+.lanes { display: grid; gap: 8px; }
+.lanes .empty { color: #8f7866; margin: 0; }
+.lane { display: grid; grid-template-columns: 34px 200px minmax(0, 1fr) 120px 104px 30px; gap: 12px; align-items: center; padding: 8px 10px; border-radius: 14px; background: var(--wood); border: 1px solid var(--edge); border-left: 4px solid var(--theme); }
+.lane.k-harmony { border-left-color: #c58bff; } .lane.k-notes { border-left-color: var(--amber); } .lane.k-drums { border-left-color: var(--coral); }
+.lane.muted { opacity: .45; }
+.lane.target { outline: 2px solid var(--rec); }
+.lane .name { color: var(--cream); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lane button { background: var(--panel-2); color: #d9c3ad; border: 1px solid var(--edge); border-radius: 9px; padding: 6px 8px; cursor: pointer; font: 600 12px var(--sans); }
+.lane .mute { font-family: var(--mono); }
+.lane .mute[aria-pressed="true"] { background: var(--coral); color: var(--wood); }
+.lane .del { background: none; border: 0; color: #8f7866; }
+.origin { color: #8f7866; font: 12px var(--mono); }
+.strip { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; height: 22px; }
+.strip i { background: #2b1f1a; border-radius: 2px; }
+.strip i.bar { box-shadow: inset 2px 0 0 #5a4234; }
+.strip i.hit { background: var(--amber); }
+.k-drums .strip i.hit { background: var(--coral); }
+.strip i.now { outline: 2px solid var(--cream); }
+.library summary { cursor: pointer; color: var(--amber); font-weight: 700; }
+.lib { display: grid; gap: 10px; margin-top: 10px; }
+.lib-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lib-group h3 { width: 130px; margin: 0; font: 700 12px var(--mono); color: var(--c, #c58bff); text-transform: uppercase; letter-spacing: .08em; }
+.lib-group h3 em { display: block; font: 400 11px var(--sans); text-transform: none; letter-spacing: 0; color: #8f7866; }
+.lib-group button { background: var(--wood); color: #d9c3ad; border: 1px dashed var(--edge); border-radius: 10px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+.lib-group button:hover { border-style: solid; border-color: var(--amber); }
+
+/* Klaviatur: 21 Tasten in drei Lagen, Akkordtöne hell */
+.keyboard { display: grid; grid-template-columns: repeat(21, minmax(34px, 1fr)); gap: 3px; overflow-x: auto; padding: 10px; border-radius: 16px; background: #0d0806; border: 1px solid var(--edge); }
+.key {
+  height: 120px; border-radius: 0 0 9px 9px; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px;
+  padding-bottom: 8px; background: linear-gradient(180deg, #8d7a6a, #c2ad98); border: 0; color: #2a1c16; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.key.chord { background: linear-gradient(180deg, #e8d6bd, var(--cream)); }
+.key.root { background: linear-gradient(180deg, #ffd27a, var(--amber)); }
+.key b { font: 700 11px var(--mono); }
+.key kbd { font: 600 10px var(--mono); opacity: .6; }
+.key.hit, .pad.hit { background: var(--coral); color: var(--wood); transform: translateY(2px); }
+.pads { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+.pad { height: 64px; border-radius: 50%/40%; cursor: pointer; background: radial-gradient(circle at 50% 35%, #4a3428, #1f1511); border: 1px solid var(--edge); color: #d9c3ad; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: none; user-select: none; }
+.pad kbd { font: 600 10px var(--mono); color: #8f7866; }
+.variation { min-width: 0; }
+
+.macros { display: grid; gap: 6px; }
+.macro { display: grid; grid-template-columns: 110px minmax(0, 1fr) 70px; align-items: center; gap: 12px; }
+.macro span { font: 700 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #c9ae95; }
+.macro output { font: 700 13px var(--mono); color: var(--cream); text-align: right; }
+.session { display: flex; flex-wrap: wrap; gap: 8px; }
+.session button, .filebtn { background: var(--wood); color: var(--cream); border: 1px solid var(--edge); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 13px; }
+.codebox summary { cursor: pointer; color: #c9ae95; }
+.codebox pre { max-height: 300px; overflow: auto; background: #0d0806; border-radius: 12px; padding: 12px; font: 12px/1.6 var(--mono); color: #d9c3ad; white-space: pre; }
+.hint { color: #8f7866; font-size: 12px; margin: 0; }
+.hint a { color: var(--amber); }
+
+/* Umschalter Groove/Loop Machine in der Kopfzeile */
+.modes { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: #0008; border: 1px solid var(--edge); }
+.modes a { padding: 5px 12px; border-radius: 999px; color: #c9ae95; font-weight: 600; font-size: 13px; }
+.modes a[aria-current] { background: var(--amber); color: var(--wood); text-decoration: none; }
+
+@media (max-width: 1000px) {
+  .station { grid-template-columns: 1fr; padding: 14px; }
+  .lane { grid-template-columns: 34px minmax(0, 1fr) 90px 30px; }
+  .lane .strip, .lane .origin { grid-column: 1 / -1; grid-row: 2; }
+  .lane [data-act="overdub"], .lane > span { grid-column: 3; grid-row: 1; }
+  .lane input[type=range] { display: none; }
+  .pads { grid-template-columns: repeat(4, 1fr); }
+  .transport { flex-wrap: wrap; gap: 16px; }
+  .sound { order: 5; }
+}

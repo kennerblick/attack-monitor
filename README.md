@@ -9,13 +9,17 @@ Login-Benutzernamen, Passwörter, Befehle, Pfade, Jails), eine Zeitleiste, eine 
 der Angreifer-Sitzungen im IP-Profil, siehe unten). Jeder Top-Listen-Eintrag
 öffnet die einzelnen Vorgänge; jeder Vorgang ein IP-Profil (Verlauf, Verhalten, rDNS, Hosting/Proxy/
 Mobilfunk, Einstufung bekannter Scan-Dienste und Clouds, Sperrstatus). Dazu kommen die Musikseite
-**Strudel Groove Machine** (7 Genres inkl. Paul-Kalkbrenner- und Jean-Michel-Jarre-Stil mit je 6–9 Varianten/Subgenres und 12 genre-eigenen Spuren, Live-FX in Echtzeit, Live-Code-Ansicht mit Markierung der gerade klingenden Stellen, eigene Samples aus dem Browser oder per Sample-Bank-URL), die
+**Strudel Groove Machine** (7 Genres inkl. Paul-Kalkbrenner- und Jean-Michel-Jarre-Stil mit je 6–9 Varianten/Subgenres und 12 genre-eigenen Spuren, Live-FX in Echtzeit, Live-Code-Ansicht mit Markierung der gerade klingenden Stellen, eigene Samples aus dem Browser oder per Sample-Bank-URL), daneben die
+**Strudel Loop Machine** unter `/strudel/loop/` (Grundthema aus den Genres laden, Spuren aus einer Loop-Bibliothek stapeln,
+Pads und Begleit-Keyboard auf 1/2/4 Takte einspielen inkl. Overdub; die Keyboard-Töne liegen immer in der Skala, folgen
+einer wählbaren Akkordfolge und variieren bei jeder Wiederholung; Session im Browser und als JSON-Datei), die
 Übersicht der Lernseiten unter `/lernen/` sowie Impressum und Datenschutz.
 
 ## Schnellstart
 
 ```bash
 cd backend && python3 -m unittest -v      # Tests
+node --test tests/*.test.mjs               # Tests Loop Machine (reine JS-Module)
 sudo deploy/deploy.sh                      # Backend + Website ausrollen
 ```
 
