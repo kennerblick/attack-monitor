@@ -51,6 +51,7 @@ async function ensureAudio() {
   rt.audio ||= window.initAudio();
   await rt.audio;
   await window.getAudioContext().resume();
+  if (rt.ready) recorder.warmup();
 }
 
 async function togglePlay() {
@@ -214,8 +215,7 @@ const flashSel = sel => { const el = $("keyboard").querySelector(sel); if (el) f
 
 // Anzeige je Frame: Ring-Zeiger, aktueller Takt/Akkord, Aufnahmezustand, Lauflicht in den Bahnen
 function frame() {
-  const sch = rt.repl?.scheduler;
-  const t = rt.playing && sch?.started ? sch.now() : null;
+  const t = rt.playing ? recorder.position() : null;
   const rec = recorder.tick();
   $("ring").style.setProperty("--p", t == null ? 0 : (t % 4) / 4);
   const bar = t == null ? -1 : Math.floor(t) % 4;
@@ -264,5 +264,5 @@ window.initStrudel({
   prebake: () => Promise.all(SAMPLE_BANKS.map(b => window.samples(b))),
   onEvalError: err => status(`Pattern-Fehler: ${err.message}`, "bad"),
 })
-  .then(r => { rt.repl = r; rt.ready = true; status("Bereit: Play drücken oder Leertaste", "ok"); })
+  .then(r => { rt.repl = r; rt.ready = true; recorder.warmup(); status("Bereit: Play drücken oder Leertaste", "ok"); })
   .catch(err => status(`Audio-Engine konnte nicht starten: ${err.message}`, "bad"));

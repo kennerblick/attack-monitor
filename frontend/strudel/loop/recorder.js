@@ -2,7 +2,7 @@
 // läuft genau eine Loop-Länge und wird dann als Spur übernommen (oder in die gewählte Spur gemischt).
 // Jeder Tastendruck klingt sofort (superdough) und wird auf 16tel gerastert gespeichert.
 import { STEPS, chordRoot, snap, degreeToMidi } from "./music.js";
-import { instrument } from "./layers.js";
+import { instrument, PADS } from "./layers.js";
 
 // Pattern-Namen → superdough-Parameter (im Pattern übersetzt Strudel das selbst)
 const ALIAS = { lpf: "cutoff", lpq: "resonance" };
@@ -11,7 +11,14 @@ const toSuperdough = params => Object.fromEntries(Object.entries(params).map(([k
 export function createRecorder({ state, scheduler, onCommit, onChange }) {
   let rec = null; // { start, bars, notes: [], drums: [], target }
 
-  const now = () => (scheduler()?.started ? scheduler().now() : null);
+  // Hörbare Position im Zyklus: Strudel plant mit Vorlauf (latency), dazu kommt die Ausgabelatenz
+  // des Geräts (Bluetooth bis ~0,3 s). Ohne Abzug landen Töne in der Aufnahme zu spät.
+  const now = () => {
+    const sch = scheduler();
+    if (!sch?.started) return null;
+    const ctx = window.getAudioContext();
+    return Math.max(0, sch.now() - ((sch.latency ?? 0.1) + (ctx.outputLatency || ctx.baseLatency || 0)) * sch.cps);
+  };
   const volume = () => (state.macro.volume / 100) * 0.8;
   // superdough erwartet eine absolute AudioContext-Zeit; ein Hauch Vorlauf vermeidet "in the past"
   const sound = (value, duration) => window.strudel.superdough(value, window.getAudioContext().currentTime + 0.01, duration);
@@ -32,7 +39,24 @@ export function createRecorder({ state, scheduler, onCommit, onChange }) {
     if (step < rec.bars * STEPS) list.push({ ...entry, step: Math.max(0, step) });
   }
 
+  // Samples vorab laden: sonst lädt der erste Ton jeder Tonhöhe aus dem Netz und superdough verwirft ihn ("took too long")
+  const warmed = new Set();
+  function warmup() {
+    const inst = instrument(state.inst), bank = state.bank();
+    const t = window.getAudioContext().currentTime + 2; // stumm und spät genug, dass das Laden nicht als "zu spät" gilt
+    if (inst.params.s === "piano" && !warmed.has("piano")) {
+      warmed.add("piano");
+      for (let midi = 24; midi <= 96; midi += 3) window.strudel.superdough({ s: "piano", note: midi, gain: 0 }, t, 0.01);
+    }
+    if (!warmed.has(bank)) {
+      warmed.add(bank);
+      for (const pad of PADS) window.strudel.superdough({ s: pad.s, bank, gain: 0 }, t, 0.01);
+    }
+  }
+
   return {
+    warmup,
+    position: now,
     playKey(k) {
       const inst = instrument(state.inst);
       const t = now();
