@@ -104,6 +104,13 @@ Zugang zu 3lis.de, und der Schlüssel von 3lis.de darf auf dem Sensor nur `expor
 Auf der Seite hat jeder Sensor eine feste Farbe (Plakette in Feed/Toast/Detail, Globus-Standort und -Titel, Einschlag-Ring);
 die Bögen enden am getroffenen Sensor. Samples speichert der Sensor; 3lis.de holt sie per `export.py sample <sha256>` nach `/var/lib/attack-monitor/samples/`.
 
+**Außenscan** (seit 2026-12-04): oci-worker scannt 3lis.de täglich 04:30 (`deploy/sensor/surface-scan.sh`: nmap alle
+TCP-Ports, testssl.sh, nuclei nur HTTP, Liste verbotener Pfade wie `*/.git/HEAD`) nach `/var/lib/attack-monitor/surface.json`.
+3lis.de holt es stündlich (`export.py surface`, Sensor mit `"surface": true` in `sensors.json`) und meldet Änderungen
+über `alerts.py` (`surface.py`). Dafür ist die Sensor-IP auf 3lis.de freigestellt: fail2ban `jail.d/oci-worker.local`,
+`portsentry.ignore.static`, `/etc/attack-monitor/ignore_ips` (Events dieser IPs werden verworfen, `store.load_ignored`).
+Einrichten: Repo wie unten auf den Sensor kopieren, `sudo /tmp/am/deploy/sensor/deploy-surface.sh`.
+
 Sensor einrichten/aktualisieren (echtes sshd vorher auf 22022 umziehen, Ports in der Cloud-Firewall öffnen):
 ```bash
 git archive HEAD | ssh <sensor> 'rm -rf /tmp/am && mkdir /tmp/am && tar -x -C /tmp/am'
@@ -131,10 +138,11 @@ Entscheidung und Hintergrund: [docs/decisions/2026-11-10-ki-insights.md](docs/de
 - **LLM** (`llm.py`): `qwen2.5:7b` per Ollama auf oci-worker, englisch. Schreibt stündlich einen Lagebericht, benennt
   neue Kampagnen und erklärt neue Befehlsfolgen (`sessions.py`, je Runde max. 3, Anzeige im IP-Profil). Zugang per SSH auf den erzwungenen Befehl `deploy/sensor/llm-proxy.py`
   (Benutzer `attack-llm`). Der Proxy lehnt ab, solange oci-worker rendert (Last > 1 oder < 6 GB frei).
-- **Alarm** (`alerts.py`): am Ende jeder Runde eine Telegram-Sammelmeldung zu neuen Kampagnen, ASN-Wellen und
+- **Alarm** (`alerts.py`): am Ende jeder Runde eine Sammelmeldung (Telegram oder E-Mail) zu neuen Kampagnen, ASN-Wellen und
   Sitzungen mit KI-Risiko „high“ (je Fund einmal, erster Lauf vermerkt nur den Bestand). Aktiv, sobald
-  `/etc/attack-monitor/alert.json` existiert: `{"telegram_token": "<SECRET>", "chat_id": "<id>"}`
-  (root:attack-monitor, 640); wird jede Runde neu gelesen, kein Neustart nötig.
+  `/etc/attack-monitor/alert.json` existiert: `{"telegram_token": "<SECRET>", "chat_id": "<id>"}` oder
+  `{"email_to": "<adresse>", "smtp_host": "<MX des Empfängers>", "smtp_port": 25}` (direkt an den MX, STARTTLS mit
+  Zertifikatsprüfung gegen `smtp_host`) (root:attack-monitor, 640); wird jede Runde neu gelesen, kein Neustart nötig.
 - Angreiferdaten gehen nur mit gekürzten IPs ins Prompt und sind dort als Daten markiert. Die Ausgabe wird
   gefiltert (keine Links, kein Markdown, Länge begrenzt) und nur als Text angezeigt.
 

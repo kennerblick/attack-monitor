@@ -1,0 +1,8 @@
+[Unit]
+Description=Täglicher Außenscan von 3lis.de (Ergebnis für attack-monitor)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/surface-scan/surface-scan.sh
+Nice=10

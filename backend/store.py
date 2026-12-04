@@ -6,6 +6,7 @@ Neustart, und Geo-Lookups werden pro IP nur einmal bei ip-api.com angefragt.
 import json
 import sqlite3
 import threading
+import os
 import time
 
 RETENTION = 8 * 86400
@@ -24,6 +25,18 @@ CREATE TABLE IF NOT EXISTS insights (
     kind TEXT NOT NULL, key TEXT NOT NULL, ts REAL NOT NULL, data TEXT, text TEXT, model TEXT,
     PRIMARY KEY (kind, key));
 """
+
+IGNORE_FILE = os.environ.get("ATTACK_IGNORE", "/etc/attack-monitor/ignore_ips")
+
+
+def load_ignored(path=IGNORE_FILE):
+    """Eigene Scanner (z. B. der tägliche Außenscan vom oci-worker) nicht als Angriff zählen; eine IP je Zeile."""
+    try:
+        with open(path) as fh:
+            return {line.split("#")[0].strip() for line in fh} - {""}
+    except OSError:
+        return set()
+
 
 EVENT_COLUMNS = ("ts", "ip", "type", "sev", "src", "port", "detail", "jail", "sensor")
 
@@ -89,6 +102,7 @@ FILTERS = {
 
 class Store:
     def __init__(self, path):
+        self.ignored = load_ignored()
         # Zwei Prozesse schreiben (server.py, honeypots.py): bei Sperre bis 10 s warten statt Fehler
         self.db = sqlite3.connect(path, timeout=10, check_same_thread=False)
         self.db.executescript(SCHEMA)
@@ -125,6 +139,7 @@ class Store:
         return self.query("SELECT COUNT(*) FROM events")[0][0] == 0
 
     def add_events(self, events):
+        events = [e for e in events if e.get("ip") not in self.ignored]
         if not events:
             return
         rows = [tuple(modernize(e.get(c)) if c == "detail" else e.get(c) for c in EVENT_COLUMNS) for e in events]

@@ -17,16 +17,17 @@ Zwei Prozesse, eine SQLite-Datei (WAL, Gruppe `attack-monitor`): `server.py` als
 | `honeypots.py` | Einstieg Honeypot-Dienst: startet alle Honeypots (`start()`, auch für sensor.py) |
 | `sensor.py` | Einstieg Außensensor (oci-worker): Honeypots + nginx-Web-Probes in lokale DB |
 | `export.py` | erzwungener SSH-Befehl auf dem Sensor: Events ab ID als JSON-Zeilen |
-| `sensors.py` | 3lis.de: holt Sensor-Events minütlich per SSH (Pull), Offset je Sensor in `offsets` |
+| `sensors.py` | 3lis.de: holt Sensor-Events minütlich per SSH (Pull), Offset je Sensor in `offsets`; stündlich `surface.check` |
 | `intel.py` | IP-Profil: rDNS mit Timeout, Einstufung (bekannte Scanner/Clouds/VPN, hosting/mobile), Einschätzung |
 | `tail.py` | Logs fortlaufend lesen, 7-Tage-Seed beim ersten Start, stündliches Prune |
 | `parsers.py` | ein Parser je Quelle → Event-Dict (Zeitstempel aus der Logzeile) |
-| `store.py` | SQLite-Schema (+ Spalten-Migration, `user_version` 1 = Event-Texte englisch; `modernize()` übersetzt Altformat auch beim Einfügen), Feed, Drilldown-Filter (`FILTERS`), IP-Profil-Abfragen |
+| `store.py` | SQLite-Schema (+ Spalten-Migration, `user_version` 1 = Event-Texte englisch; `modernize()` übersetzt Altformat auch beim Einfügen), Feed, Drilldown-Filter (`FILTERS`), IP-Profil-Abfragen, `ignore_ips` (eigene Scanner verwerfen) |
 | `trends.py` | Stundenzählung, Erwartung je Tagesstunde (Median/MAD), 24-h-Prognose, Spitzen |
 | `campaigns.py` | Kampagnen (gleiche Befehlsfolge/Passwortliste über ≥ 3 IPs) und ASN-Wellen, stabiler Schlüssel je Fingerabdruck |
 | `llm.py` | SSH-Aufruf des LLM-Proxys (`Busy` bei Rendering), Ausgabefilter `clean()` |
 | `sessions.py` | LLM-Erklärung je Befehlsfolge (Fingerabdruck wie Kampagnen), `for_ip()` fürs IP-Profil |
-| `alerts.py` | Telegram-Sammelmeldung je insights-Runde: neue Kampagnen/Wellen, Sitzungen mit Risiko „high“; gemeldet = insights kind `alert` |
+| `surface.py` | Außenscan-Ergebnis des Sensors (`export.py surface`) stündlich mit letztem Stand vergleichen, Änderungen melden |
+| `alerts.py` | Sammelmeldung (Telegram oder E-Mail) je insights-Runde: neue Kampagnen/Wellen, Sitzungen mit Risiko „high“; gemeldet = insights kind `alert` |
 | `news.py` | Feeds holen (RSS/Atom, Mastodon, CISA KEV) und über `TOPICS` mit eigenen Events verknüpfen |
 | `insights.py` | Worker: Trend, Kampagnen, LLM-Namen (max. 3/Runde), stündlicher Lagebericht; `payload()` für die API |
 | `stats.py` | Aggregation je Zeitfenster 1h/24h/7d, Hotspots, `byCountry`, Zeitleiste, Heatmap, Samples |
@@ -73,6 +74,6 @@ DB-Schema: `events(id, ts, ip, type, sev, src, port, detail, jail, sensor)` (sen
 | `impressum.html`, `datenschutz.html` | Rechtstexte |
 
 ## Deploy
-`deploy/deploy.sh` (root), `deploy/sensor/` (Außensensor: Unit, nginx, `deploy-sensor.sh`; LLM-Zugang: `llm-proxy.py`, `deploy-llm.sh`), systemd-Units `deploy/attack-monitor.service` und `deploy/attack-honeypots.service` (gehärtet), fail2ban-Filter in `deploy/`,
+`deploy/deploy.sh` (root), `deploy/sensor/` (Außensensor: Unit, nginx, `deploy-sensor.sh`; LLM-Zugang: `llm-proxy.py`, `deploy-llm.sh`; Außenscan: `surface-scan.sh` + Timer, `deploy-surface.sh`), systemd-Units `deploy/attack-monitor.service` und `deploy/attack-honeypots.service` (gehärtet), fail2ban-Filter in `deploy/`,
 nginx-Snippets `deploy/nginx-3lis-besucher.conf` (eigenes Log + Authelia-Schutz für `/besucher/`, `/api/visits`)
 und `deploy/nginx-3lis-php-honeypot.conf` (`.php` → Honeypot, nur echte Skripte an php-fpm).

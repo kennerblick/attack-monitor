@@ -15,6 +15,7 @@ import subprocess
 import time
 
 import samples
+import surface
 from store import SAMPLE_HASH, SAMPLES
 
 CONFIG = os.environ.get("ATTACK_SENSORS", "/etc/attack-monitor/sensors.json")
@@ -109,7 +110,7 @@ def pull_samples(store, sensor, failed, get=ssh):
 
 
 def worker(store, sensors):
-    failed = set()
+    failed, surface_at = set(), 0
     while True:
         for s in sensors:
             try:
@@ -117,4 +118,11 @@ def worker(store, sensors):
                 pull_samples(store, s, failed)
             except Exception as exc:  # Sensor offline: beim nächsten Durchlauf erneut
                 print(f"sensor {s['name']}: {exc}", flush=True)
+        if time.time() - surface_at >= surface.INTERVAL:
+            surface_at = time.time()
+            for s in (s for s in sensors if s.get("surface")):  # sensors.json: "surface": true = Sensor scannt 3lis.de
+                try:
+                    surface.check(store, s, lambda sensor: ssh(sensor, "surface").decode())
+                except Exception as exc:
+                    print(f"surface {s['name']}: {type(exc).__name__} {exc}", flush=True)
         time.sleep(INTERVAL)

@@ -1,6 +1,8 @@
-"""Telegram-Alarm bei neuer Kampagne, neuer ASN-Welle oder einer Angreifer-Sitzung, die das LLM als „high“ einstuft.
+"""Alarm (Telegram oder E-Mail) bei neuer Kampagne, neuer ASN-Welle oder einer Angreifer-Sitzung, die das LLM als „high“ einstuft.
 
-Konfiguration /etc/attack-monitor/alert.json: {"telegram_token": "<SECRET>", "chat_id": "<id>"}. Fehlt sie, ist der
+Konfiguration /etc/attack-monitor/alert.json: {"telegram_token": "<SECRET>", "chat_id": "<id>"} oder
+{"email_to": "<adresse>", "smtp_host": "<MX des Empfängers>", "smtp_port": 25, "email_from": "attack-monitor@3lis.de"}
+(direkt an den Mailserver des Empfängers, STARTTLS mit Zertifikatsprüfung gegen smtp_host). Fehlt sie, ist der
 Alarm aus. Läuft am Ende jeder insights-Runde und schickt höchstens eine Sammelmeldung je Runde (alle 15 min).
 Gemeldete Schlüssel stehen in insights (kind "alert") und verfallen mit RETENTION (8 Tage); eine Welle hat je ASN und
 Tag einen eigenen Schlüssel. Der erste Lauf vermerkt nur den Bestand, damit nach dem Einschalten kein Schwall kommt.
@@ -8,6 +10,9 @@ Klartext ohne parse_mode: Kampagnennamen und Befehle stammen (über das LLM) von
 """
 import json
 import os
+import smtplib
+import ssl
+from email.message import EmailMessage
 import urllib.parse
 import urllib.request
 
@@ -24,7 +29,8 @@ def load():
             cfg = json.load(fh)
     except (OSError, ValueError):
         return None
-    return cfg if cfg.get("telegram_token") and cfg.get("chat_id") else None
+    telegram = cfg.get("telegram_token") and cfg.get("chat_id")
+    return cfg if telegram or (cfg.get("email_to") and cfg.get("smtp_host")) else None
 
 
 def _short(text, limit=90):
@@ -66,12 +72,25 @@ def message(items):
     return "3lis.de threat monitor\n\n" + "\n\n".join(lines) + "\n\nhttps://3lis.de/"
 
 
-def send(cfg, text):
+def send(cfg, text, subject="3lis.de threat monitor"):
+    if not cfg.get("telegram_token"):
+        return send_email(cfg, text, subject)
     data = urllib.parse.urlencode({"chat_id": cfg["chat_id"], "text": text,
                                    "disable_web_page_preview": "true"}).encode()
     url = f"https://api.telegram.org/bot{str(cfg['telegram_token']).strip()}/sendMessage"
     with urllib.request.urlopen(url, data, timeout=15) as resp:
         resp.read()
+
+
+def send_email(cfg, text, subject):
+    msg = EmailMessage()
+    msg["From"] = cfg.get("email_from", "attack-monitor@3lis.de")
+    msg["To"] = cfg["email_to"]
+    msg["Subject"] = f"[3lis.de] {subject}"
+    msg.set_content(text)
+    with smtplib.SMTP(cfg["smtp_host"], int(cfg.get("smtp_port", 25)), local_hostname="3lis.de", timeout=30) as smtp:
+        smtp.starttls(context=ssl.create_default_context())
+        smtp.send_message(msg)
 
 
 def run(store, cfg, now, campaigns, sender=send):
