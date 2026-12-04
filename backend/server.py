@@ -69,7 +69,8 @@ def f2b_banned():
 def denied_ips():
     try:
         with open(HOSTS_DENY, errors="ignore") as fh:
-            return {line.split(":", 1)[1].strip() for line in fh if line.startswith("ALL:")}
+            # portsentry-Format "ALL: 1.2.3.4 : DENY" – nur die IP zählt
+            return {line.split()[1] for line in fh if line.startswith("ALL:") and len(line.split()) > 1}
     except OSError:
         return set()
 

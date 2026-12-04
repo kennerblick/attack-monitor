@@ -187,6 +187,17 @@ class ServerTests(unittest.TestCase):
         finally:
             srv.shutdown()
 
+    def test_denied_ips_reads_portsentry_format(self):
+        from unittest import mock
+        import server
+        with tempfile.NamedTemporaryFile("w", suffix=".deny", delete=False) as fh:
+            fh.write("# Kommentar\nALL: 1.2.3.4 : DENY\nALL: 5.6.7.8 : DENY\nsshd: 9.9.9.9\nALL:\n")
+        try:
+            with mock.patch.object(server, "HOSTS_DENY", fh.name):
+                self.assertEqual(server.denied_ips(), {"1.2.3.4", "5.6.7.8"})
+        finally:
+            os.unlink(fh.name)
+
 
 class IntelTests(unittest.TestCase):
     def test_classify(self):
