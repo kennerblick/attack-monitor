@@ -12,7 +12,7 @@ PATHS="/.git/HEAD /.env /cell/.git/HEAD /optik/.git/HEAD /microscope/.git/HEAD /
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 
 nmap -Pn -sS -p- -T4 --min-rate 300 -oG "$WORK/nmap.txt" "$IP" >/dev/null 2>&1
-"$TOOLS/testssl.sh/testssl.sh" --quiet --warnings off --ssl-native -S -U --grade -oJ "$WORK/tls.json" "https://$TARGET" >/dev/null 2>&1
+"$TOOLS/testssl.sh/testssl.sh" --quiet --warnings off -oj "$WORK/tls.json" "https://$TARGET" >/dev/null 2>&1
 # Nur HTTP-Vorlagen: die Honeypots (21/22/23/3306/5432) nehmen absichtlich jeden Login an und wären Dauerfunde
 "$TOOLS/nuclei" -u "https://$TARGET" -pt http -severity medium,high,critical -rl 30 -c 10 -silent -nc -j -o "$WORK/nuclei.json" >/dev/null 2>&1
 for p in $PATHS; do

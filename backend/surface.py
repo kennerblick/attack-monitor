@@ -4,7 +4,7 @@ Der Sensor legt surface.json ab: {"ts", "ports": ["22/tcp ssh", …], "tls": {"g
 "findings": [nuclei-Treffer], "exposed": [öffentlich erreichbare Pfade, die es nicht sein sollten]}.
 3lis.de holt es stündlich (export.py "surface"), vergleicht mit dem zuletzt gesehenen Stand (insights kind
 "surface") und meldet über alerts.send: neue/geschlossene Ports, neue Funde, Notenwechsel, Zertifikat < 21 Tage.
-Der erste Stand wird nur vermerkt; offene Funde stehen beim ersten Mal trotzdem in der Meldung.
+Beim ersten Stand werden nur offene Funde gemeldet; ohne Alarmkanal bleibt der Stand ungemeldet und unvermerkt.
 """
 import json
 import time
@@ -40,7 +40,9 @@ def check(store, sensor, fetch, now=None, sender=alerts.send):
         return []
     found = changes(old, new) if seen else [f"Erster Stand: {x}" for x in new.get("findings", []) + new.get("exposed", [])]
     cfg = alerts.load()
-    if found and cfg:
+    if found and not cfg:
+        return found  # Stand nicht vermerken: kommt mit der ersten Meldung, sobald ein Alarmkanal eingetragen ist
+    if found:
         sender(cfg, "Außenscan 3lis.de (" + sensor["name"] + "):\n\n" + "\n".join(found), "Außenscan: Änderungen")
     store.put_insight("surface", sensor["name"], now, new)
     return found

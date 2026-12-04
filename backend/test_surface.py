@@ -40,6 +40,13 @@ class SurfaceTest(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
         self.assertEqual(self.check(new), [])  # gleicher Stand: nichts erneut melden
 
+    def test_without_alert_channel_nothing_is_marked_seen(self):
+        alerts.load = lambda: None
+        data = {**BASE, "exposed": ["/cell/.git/HEAD"]}
+        found = surface.check(self.store, {"name": "oci"}, lambda s: json.dumps(data), now=1)
+        self.assertEqual(found, ["Erster Stand: /cell/.git/HEAD"])
+        self.assertEqual(self.store.insights("surface"), [])
+
     def test_ignored_ips_are_not_stored(self):
         path = os.path.join(self.tmp.name, "ignore")
         with open(path, "w") as fh:
