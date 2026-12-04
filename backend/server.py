@@ -35,6 +35,8 @@ from store import Store
 DB_PATH = os.environ.get("ATTACK_DB", "/var/lib/attack-monitor/events.db")
 LISTEN = ("127.0.0.1", int(os.environ.get("ATTACK_PORT", "8099")))
 HOSTS_DENY = "/etc/hosts.deny"
+# Läuft als eigener Benutzer: Sperrliste nur über die eine sudo-Regel aus deploy/sudoers-attack-monitor
+F2B_BANNED = ["fail2ban-client", "banned"] if os.geteuid() == 0 else ["sudo", "-n", "/usr/bin/fail2ban-client", "banned"]
 
 _cache = {}
 
@@ -58,7 +60,7 @@ def masked(events):
 def f2b_banned():
     """Jail -> Liste gesperrter IPs (nur intern, nie ausgeliefert)."""
     try:
-        out = subprocess.run(["fail2ban-client", "banned"], capture_output=True, text=True, timeout=5).stdout
+        out = subprocess.run(F2B_BANNED, capture_output=True, text=True, timeout=5).stdout
         return {jail: ips for entry in ast.literal_eval(out) for jail, ips in entry.items()}
     except Exception:
         return {}

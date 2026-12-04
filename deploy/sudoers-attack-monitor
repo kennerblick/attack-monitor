@@ -1,0 +1,2 @@
+# attack-monitor.service läuft ohne root; nur die Liste gesperrter IPs braucht fail2ban-Rechte
+attack-monitor ALL=(root) NOPASSWD: /usr/bin/fail2ban-client banned

@@ -7,10 +7,22 @@ Type=simple
 ExecStart=/usr/bin/python3 /opt/attack-monitor/server.py
 Restart=always
 RestartSec=3
-User=root
+# Parst öffentliche Anfragen und Angreifer-Logs, deshalb ohne root: Logs über Gruppe adm,
+# fail2ban-Sperrliste über eine einzelne sudo-Regel (deploy/sudoers-attack-monitor)
+User=attack-monitor
 # Datenbank teilt sich der Prozess mit attack-honeypots.service (Gruppe attack-monitor, Modus 660)
 Group=attack-monitor
+SupplementaryGroups=adm
 UMask=0007
+ProtectSystem=strict
+ReadWritePaths=/var/lib/attack-monitor
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 
 [Install]
 WantedBy=multi-user.target

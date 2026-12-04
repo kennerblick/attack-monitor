@@ -11,6 +11,9 @@ STAMP=$(date +%Y%m%d-%H%M%S)
 # Honeypots laufen als eigener Benutzer; Datenbank und Host-Key teilt nur die Gruppe attack-monitor
 getent group attack-monitor >/dev/null || groupadd -r attack-monitor
 id attack-honeypot >/dev/null 2>&1 || useradd -r -g attack-monitor -d /nonexistent -s /usr/sbin/nologin attack-honeypot
+# Hauptdienst ohne root: Logs lesen über adm, fail2ban-Sperrliste über eine sudo-Regel
+id attack-monitor >/dev/null 2>&1 || useradd -r -g attack-monitor -G adm -d /nonexistent -s /usr/sbin/nologin attack-monitor
+visudo -cqf "$REPO/deploy/sudoers-attack-monitor" && install -m 440 -o root -g root "$REPO/deploy/sudoers-attack-monitor" /etc/sudoers.d/attack-monitor
 install -d -m 755 "$APP"
 install -d -m 2770 -o root -g attack-monitor /var/lib/attack-monitor
 install -d -m 2770 -o root -g attack-monitor /var/lib/attack-monitor/samples
@@ -22,8 +25,9 @@ install -m 644 "$REPO"/backend/{server,parsers,store,stats,geo,tail,intel,visits
 install -m 644 "$REPO"/deploy/{attack-monitor,attack-honeypots}.service /etc/systemd/system/
 systemctl daemon-reload
 # Außensensoren (sensors.py): eigener Schlüssel nur für export.py auf dem Sensor; Ziele in sensors.json
-install -d -m 750 /etc/attack-monitor
+install -d -m 750 -o root -g attack-monitor /etc/attack-monitor
 [ -f /etc/attack-monitor/sensor_key ] || ssh-keygen -q -t ed25519 -N '' -C attack-monitor@3lis.de -f /etc/attack-monitor/sensor_key
+chgrp attack-monitor /etc/attack-monitor/sensor_key && chmod 640 /etc/attack-monitor/sensor_key
 
 # nginx: eigenes 3lis.de-Log und geschützte Besucherseite (Snippet ist im Vhost "default" eingebunden)
 install -m 644 "$REPO/deploy/nginx-3lis-besucher.conf" /etc/nginx/snippets/3lis-besucher.conf
