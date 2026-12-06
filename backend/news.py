@@ -26,7 +26,7 @@ FEEDS = {  # Name -> (Format, URL, Abrufintervall s, erlaubte Link-Domain)
     "CISA KEV": ("kev", "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", 86400, "nvd.nist.gov"),
 }
 MAX_BYTES = 5 * 1024 * 1024
-MAX_AGE = 4 * 86400  # nur aktuelle Meldungen, auch bei KEV
+MAX_AGE = 3 * 86400  # nur aktuelle Meldungen (< 3 Tage), auch bei KEV
 MIN_EVENTS = 20
 PER_TOPIC = 3
 
