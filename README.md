@@ -138,8 +138,9 @@ Entscheidung und Hintergrund: [docs/decisions/2026-11-10-ki-insights.md](docs/de
 - **LLM** (`llm.py`): `qwen2.5:7b` per Ollama auf oci-worker, englisch. Schreibt stündlich einen Lagebericht, benennt
   neue Kampagnen und erklärt neue Befehlsfolgen (`sessions.py`, je Runde max. 3, Anzeige im IP-Profil). Zugang per SSH auf den erzwungenen Befehl `deploy/sensor/llm-proxy.py`
   (Benutzer `attack-llm`). Der Proxy lehnt ab, solange oci-worker rendert (Last > 1 oder < 6 GB frei).
-- **Alarm** (`alerts.py`): am Ende jeder Runde eine Sammelmeldung (Telegram oder E-Mail) zu neuen Kampagnen, ASN-Wellen und
-  Sitzungen mit KI-Risiko „high“ (je Fund einmal, erster Lauf vermerkt nur den Bestand). Aktiv, sobald
+- **Alarm** (`alerts.py`): Sammelmeldung (Telegram oder E-Mail) zu neuen Kampagnen, ASN-Wellen und Sitzungen mit
+  KI-Risiko „high“ (je Fund einmal, erster Lauf vermerkt nur den Bestand); Funde werden gesammelt und höchstens alle
+  `digest_hours` (Standard 24, in `alert.json`) verschickt. Aktiv, sobald
   `/etc/attack-monitor/alert.json` existiert: `{"telegram_token": "<SECRET>", "chat_id": "<id>"}` oder
   `{"email_to": "<adresse>", "smtp_host": "<MX des Empfängers>", "smtp_port": 25}` (direkt an den MX, STARTTLS mit
   Zertifikatsprüfung gegen `smtp_host`) (root:attack-monitor, 640); wird jede Runde neu gelesen, kein Neustart nötig.

@@ -244,6 +244,21 @@ class AlertTests(unittest.TestCase):
         self.run_alerts(NOW + 1800)
         self.assertEqual(len(self.sent), 1)
 
+    def test_findings_are_bundled_until_digest_interval_passed(self):
+        self.run_alerts()
+        self.add_campaign("id", "3.3.3")
+        self.run_alerts(NOW + 900)
+        self.add_campaign("whoami", "4.4.4")
+        self.add_campaign("uptime", "5.5.5")
+        self.run_alerts(NOW + 1800)
+        self.run_alerts(NOW + 3600)
+        self.assertEqual(len(self.sent), 1)
+        self.run_alerts(NOW + 900 + 86400)
+        self.assertEqual(len(self.sent), 2)
+        self.assertIn("whoami", self.sent[1])
+        self.assertIn("uptime", self.sent[1])
+        self.assertNotIn("\n  id", self.sent[1])
+
     def test_high_risk_session_with_masked_ip(self):
         self.run_alerts()
         for key, risk in (("a", "high"), ("b", "low")):

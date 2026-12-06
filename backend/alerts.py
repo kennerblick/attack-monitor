@@ -3,9 +3,10 @@
 Konfiguration /etc/attack-monitor/alert.json: {"telegram_token": "<SECRET>", "chat_id": "<id>"} oder
 {"email_to": "<adresse>", "smtp_host": "<MX des Empfängers>", "smtp_port": 25, "email_from": "attack-monitor@3lis.de"}
 (direkt an den Mailserver des Empfängers, STARTTLS mit Zertifikatsprüfung gegen smtp_host). Fehlt sie, ist der
-Alarm aus. Läuft am Ende jeder insights-Runde und schickt höchstens eine Sammelmeldung je Runde (alle 15 min).
-Gemeldete Schlüssel stehen in insights (kind "alert") und verfallen mit RETENTION (8 Tage); eine Welle hat je ASN und
-Tag einen eigenen Schlüssel. Der erste Lauf vermerkt nur den Bestand, damit nach dem Einschalten kein Schwall kommt.
+Alarm aus. Läuft am Ende jeder insights-Runde (alle 15 min); neue Funde werden gesammelt und höchstens alle
+"digest_hours" (Standard 24) als eine Sammelmeldung verschickt – vorher kam bis zu alle 15 min eine Mail.
+Gesehene Schlüssel stehen in insights (kind "alert", data {"sent": false} solange ungemeldet) und verfallen mit
+RETENTION (8 Tage); eine Welle hat je ASN und Tag einen eigenen Schlüssel. Der erste Lauf vermerkt nur den Bestand, damit nach dem Einschalten kein Schwall kommt.
 Klartext ohne parse_mode: Kampagnennamen und Befehle stammen (über das LLM) von Angreifern.
 """
 import json
@@ -21,6 +22,8 @@ from intel import mask
 CONFIG = os.environ.get("ATTACK_ALERT", "/etc/attack-monitor/alert.json")
 MAX_ITEMS = 8
 SEEDED = "_seeded"
+LAST_MAIL = "_last_mail"
+DIGEST_HOURS = 24
 
 
 def load():
@@ -94,13 +97,27 @@ def send_email(cfg, text, subject):
 
 
 def run(store, cfg, now, campaigns, sender=send):
-    alerted = {r["key"] for r in store.insights("alert", limit=100000)}
-    new = [(k, t) for k, t in findings(store, now, campaigns) if k not in alerted]
-    if SEEDED in alerted and new:
-        try:
-            sender(cfg, message(new))
-        except Exception as exc:  # nur Typ und HTTP-Code loggen: InvalidURL u. Ä. enthalten die URL samt Token
-            print(f"alerts: Senden fehlgeschlagen ({type(exc).__name__} {getattr(exc, 'code', '')})", flush=True)
-            return  # nicht als gemeldet vermerken, nächste Runde erneut
-    for k, _ in new + [(SEEDED, None)]:
-        store.put_insight("alert", k, now, None)
+    rows = store.insights("alert", limit=100000)
+    seen = {r["key"]: r for r in rows}
+    seeded = SEEDED in seen
+    for key, text in findings(store, now, campaigns):
+        if key not in seen:  # vor dem ersten Lauf Vorhandenes gilt als gemeldet
+            store.put_insight("alert", key, now, {"sent": False} if seeded else None, text)
+    if not seeded:
+        store.put_insight("alert", SEEDED, now, None)
+        return
+    last = seen[LAST_MAIL]["ts"] if LAST_MAIL in seen else 0
+    if now - last < float(cfg.get("digest_hours", DIGEST_HOURS)) * 3600:
+        return
+    pending = sorted((r for r in store.insights("alert", limit=100000) if (r["data"] or {}).get("sent") is False),
+                     key=lambda r: r["ts"])
+    if not pending:
+        return
+    try:
+        sender(cfg, message([(r["key"], r["text"]) for r in pending]))
+    except Exception as exc:  # nur Typ und HTTP-Code loggen: InvalidURL u. Ä. enthalten die URL samt Token
+        print(f"alerts: Senden fehlgeschlagen ({type(exc).__name__} {getattr(exc, 'code', '')})", flush=True)
+        return  # bleibt ungemeldet, nächste Runde erneut
+    for r in pending:
+        store.put_insight("alert", r["key"], r["ts"], {"sent": True})
+    store.put_insight("alert", LAST_MAIL, now, None)
