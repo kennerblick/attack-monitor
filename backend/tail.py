@@ -12,9 +12,10 @@ import time
 import visits
 from parsers import PARSERS
 
+WEBLOGS = os.environ.get("ATTACK_WEBLOGS", "/var/log/nginx")
 LOGS = {
-    "nginx": "/var/log/nginx/access.log",
-    "nginx-error": "/var/log/nginx/error.log",
+    "nginx": f"{WEBLOGS}/access.log",
+    "nginx-error": f"{WEBLOGS}/error.log",
     "auth": "/var/log/auth.log",
     "syslog": "/var/log/syslog",
     "f2b": "/var/log/fail2ban.log",

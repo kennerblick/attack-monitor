@@ -8,7 +8,7 @@ IP=$(getent ahostsv4 "$TARGET" | awk 'NR==1{print $1}')
 TOOLS=/opt/surface-scan
 OUT=/var/lib/attack-monitor/surface.json
 # Pfade, die nie öffentlich sein dürfen (Funde vom 2026-12-04 und Klassiker)
-PATHS="/.git/HEAD /.env /cell/.git/HEAD /optik/.git/HEAD /microscope/.git/HEAD /lernen/.git/HEAD /strudel/.git/HEAD /portsentry/ /logs/ /server-status /backup.zip"
+PATHS="/.git/HEAD /.env /cell/.git/HEAD /optik/.git/HEAD /microscope/.git/HEAD /lernen/.git/HEAD /strudel/.git/HEAD /portsentry/ /logs/ /server-status /backup.zip /health /metrics"
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 
 nmap -Pn -sS -p- -T4 --min-rate 300 -oG "$WORK/nmap.txt" "$IP" >/dev/null 2>&1
