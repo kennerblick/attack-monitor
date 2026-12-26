@@ -20,8 +20,9 @@ import time
 from datetime import date, datetime, timedelta
 from urllib.parse import urlparse
 
-LOG = "/var/log/nginx/3lis.access.log"
-MIXED_LOG = "/var/log/nginx/access.log"
+WEBLOGS = os.environ.get("ATTACK_WEBLOGS", "/var/log/nginx")
+LOG = f"{WEBLOGS}/3lis.access.log"
+MIXED_LOG = f"{WEBLOGS}/access.log"
 WEBROOT = "/var/www/lernseite"
 SITE = "3lis.de"
 

@@ -105,7 +105,7 @@ Auf der Seite hat jeder Sensor eine feste Farbe (Plakette in Feed/Toast/Detail, 
 die Bögen enden am getroffenen Sensor. Samples speichert der Sensor; 3lis.de holt sie per `export.py sample <sha256>` nach `/var/lib/attack-monitor/samples/`.
 
 **Außenscan** (seit 2026-12-04): oci-worker scannt 3lis.de täglich 04:30 (`deploy/sensor/surface-scan.sh`: nmap alle
-TCP-Ports, testssl.sh, nuclei nur HTTP, Liste verbotener Pfade wie `*/.git/HEAD`) nach `/var/lib/attack-monitor/surface.json`.
+TCP-Ports, testssl.sh, nuclei nur HTTP, Liste verbotener Pfade wie `*/.git/HEAD`, `/health` und `/metrics`) nach `/var/lib/attack-monitor/surface.json`.
 3lis.de holt es stündlich (`export.py surface`, Sensor mit `"surface": true` in `sensors.json`) und meldet Änderungen
 über `alerts.py` (`surface.py`). Dafür ist die Sensor-IP auf 3lis.de freigestellt: fail2ban `jail.d/oci-worker.local`,
 `portsentry.ignore.static`, `/etc/attack-monitor/ignore_ips` (Events dieser IPs werden verworfen, `store.load_ignored`).
@@ -155,7 +155,7 @@ dann `systemctl restart attack-monitor`. Ohne `llm.json` laufen Trend und Kampag
 
 `https://3lis.de/besucher/` hinter Authelia (Zwei-Faktor). Zeigt Besucher und Aufrufe pro Tag,
 Monat und Jahr, den Trend (7 und 30 Tage, gleitender 7-Tage-Schnitt), Top-Seiten und die Herkunft.
-Quelle ist das eigene Log `/var/log/nginx/3lis.access.log`. Beim ersten Start liest das Backend
+Quelle ist das eigene Log `3lis.access.log` in `ATTACK_WEBLOGS` (Standard `/var/log/nginx`). Beim ersten Start liest das Backend
 einmalig die alten gemischten `access.log*` nach, bis zum Beginn des eigenen Logs (`backend/visits.py`).
 
 - Ein Aufruf zählt nur, wenn er von einem Browser kommt, der am selben Tag auch Ressourcen mit Referer
@@ -173,6 +173,7 @@ einmalig die alten gemischten `access.log*` nach, bis zum Beginn des eigenen Log
 | Variable | Default | Zweck |
 |---|---|---|
 | `ATTACK_DB` | `/var/lib/attack-monitor/events.db` | SQLite-Datei |
+| `ATTACK_WEBLOGS` | `/var/log/nginx` | Ordner mit `access.log`, `error.log` und `3lis.access.log` des Webservers (3lisx: `/var/log/3lisx`) |
 | `ATTACK_PORT` | `8099` | API-Port (nur 127.0.0.1) |
 | `ATTACK_SSH_KEY` | `/var/lib/attack-monitor/ssh_host_rsa_key` | Host-Key des SSH-Honeypots (wird beim ersten Start erzeugt) |
 | `ATTACK_SENSORS` | `/etc/attack-monitor/sensors.json` | Außensensoren (fehlt die Datei: keine) |
